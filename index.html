@@ -1540,6 +1540,32 @@
   const bgm = $("bgm");
 
   let currentCard = { to: "", from: "", msg: "" };
+    let savedShortUrl = "";
+  let savingShort = false;
+
+  async function ensureShortUrl() {
+    if (savedShortUrl) return savedShortUrl;
+    if (savingShort) return "";
+    savingShort = true;
+    try {
+      const res = await fetch("/api/card", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(currentCard),
+      });
+      if (!res.ok) throw new Error(await res.text());
+      const data = await res.json();
+      if (data && data.id) {
+        savedShortUrl = location.origin + "/?id=" + encodeURIComponent(data.id);
+        return savedShortUrl;
+      }
+    } catch (e) {
+      console.error(e);
+    } finally {
+      savingShort = false;
+    }
+    return buildShareUrl(currentCard);
+  }
   let toastTimer = null;
 
   function showToast(text) {
