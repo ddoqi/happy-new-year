@@ -1667,6 +1667,29 @@
 
   // When opened via shared link (#card=...), show ONLY the recipient arrival screen — never the blank form!
   const sharedCard = readCardFromHash();
+    function showArrivalCard(card) {
+    currentCard = card;
+    updatePreviewMeta(card.to, card.from);
+    formOverlay.classList.add("hidden");
+    arrivalTitle.textContent = card.from + " 님이 " + card.to + "님에게 보낸\n새해 편지가 도착했어요 💌";
+    arrivalTitle.style.whiteSpace = "pre-line";
+    arrivalOverlay.classList.add("show");
+  }
+
+  const cardIdFromUrl = new URLSearchParams(location.search).get("id");
+  if (cardIdFromUrl) {
+    formOverlay.classList.add("hidden");
+    fetch("/api/card?id=" + encodeURIComponent(cardIdFromUrl))
+      .then((r) => (r.ok ? r.json() : Promise.reject()))
+      .then((card) => {
+        savedShortUrl = location.origin + "/?id=" + encodeURIComponent(cardIdFromUrl);
+        showArrivalCard(card);
+      })
+      .catch(() => {
+        formOverlay.classList.remove("hidden");
+        showToast("편지를 찾지 못했어요 😢");
+      });
+  }
   if (sharedCard) {
     currentCard = sharedCard;
     updatePreviewMeta(sharedCard.to, sharedCard.from);
@@ -1987,11 +2010,15 @@
     return { shareText, shareUrl, combined };
   }
 
-  shareBtn.addEventListener("click", () => {
-    const { combined } = getSharePayload();
-    shareTextBox.value = combined;
+  shareBtn.addEventListener("click", async () => {
+    const shareText = currentCard.from + " 님이 " + currentCard.to + "님에게 보낸 메세지에요";
+    sharePreviewText.textContent = shareText;
+    shareTextBox.value = "짧은 링크 만드는 중...";
     shareModal.classList.add("show");
+    const shortUrl = await ensureShortUrl();
+    shareTextBox.value = shareText + "\n" + shortUrl;
   });
+  
 
   kakaoShareBtn.addEventListener("click", async () => {
     const { shareText, shareUrl } = getSharePayload();
